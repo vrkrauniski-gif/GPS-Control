@@ -1,1 +1,66 @@
 
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="GPSControl.MainPage"
+    Title="GPS Control"
+    BackgroundColor="#101827">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="18">
+
+            <Label
+                Text="GPS CONTROL"
+                FontSize="28"
+                FontAttributes="Bold"
+                TextColor="White"
+                HorizontalOptions="Center" />
+
+            <Label
+                Text="Sistema de rastreamento GPS"
+                FontSize="16"
+                TextColor="#AAB5C5"
+                HorizontalOptions="Center" />
+
+            <Frame
+                BackgroundColor="#1E293B"
+                CornerRadius="15"
+                Padding="20">
+
+                <VerticalStackLayout Spacing="12">
+
+                    <Label
+                        Text="STATUS DO GPS"
+                        TextColor="#AAB5C5"
+                        FontSize="14" />
+
+                    <Label
+                        x:Name="lblStatus"
+                        Text="Aguardando localização..."
+                        TextColor="White"
+                        FontSize="17" />
+
+                </VerticalStackLayout>
+            </Frame>
+
+            <Button
+                Text="CAPTURAR LOCALIZAÇÃO GPS"
+                Clicked="CapturarLocalizacao_Clicked"
+                BackgroundColor="#2563EB"
+                TextColor="White"
+                CornerRadius="12"
+                HeightRequest="55" />
+
+            <Button
+                Text="CONSULTAR HISTÓRICO"
+                Clicked="ConsultarHistorico_Clicked"
+                BackgroundColor="#334155"
+                TextColor="White"
+                CornerRadius="12"
+                HeightRequest="55" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
+
