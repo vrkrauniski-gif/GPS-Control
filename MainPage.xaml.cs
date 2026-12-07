@@ -7,21 +7,21 @@ public partial class MainPage : ContentPage
 {
     private readonly LocationService gps = new();
     private readonly LocationDatabase banco = new();
-    private readonly Task inicializacaoBanco;
 
     public MainPage()
     {
         InitializeComponent();
-        inicializacaoBanco = banco.InicializarAsync();
     }
 
     private async void CapturarLocalizacao_Clicked(object sender, EventArgs e)
     {
         try
         {
-            lblStatus.Text = "Buscando localização GPS...";
+            lblStatus.Text = "Preparando banco de dados...";
 
-            await inicializacaoBanco;
+            await banco.InicializarAsync();
+
+            lblStatus.Text = "Buscando localização GPS...";
 
             var local = await gps.ObterLocalizacaoAsync();
 
@@ -62,7 +62,7 @@ public partial class MainPage : ContentPage
     {
         try
         {
-            await inicializacaoBanco;
+            await banco.InicializarAsync();
 
             var historico = await banco.ObterHistoricoAsync();
 
