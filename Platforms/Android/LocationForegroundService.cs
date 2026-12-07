@@ -98,6 +98,18 @@ public class LocationForegroundService : Service
                     await banco.SalvarLocalizacaoAsync(
                         local.Latitude,
                         local.Longitude);
+
+                    // O registro local é preservado mesmo se a internet/Firebase falhar.
+                    try
+                    {
+                        var sincronizacao = new GPSControl.Services.FirebaseSyncService(banco);
+                        await sincronizacao.SincronizarPendentesAsync();
+                    }
+                    catch (Exception)
+                    {
+                        // Os pontos ficam pendentes no SQLite e serão reenviados no próximo ciclo.
+                    }
+
                     await banco.LimparHistoricoAntigoAsync();
                 }
             }
