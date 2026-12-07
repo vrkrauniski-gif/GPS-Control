@@ -4,7 +4,7 @@ public partial class App : Application
 {
     public App()
     {
-        // Inicialização mínima para isolar a tela XAML.
+        InitializeComponent();
     }
 
     protected override Window CreateWindow(IActivationState? activationState)
