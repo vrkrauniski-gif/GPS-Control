@@ -71,7 +71,7 @@ public class LocationForegroundService : Service
         return builder
             .SetContentTitle("GPS-Control ativo")
             .SetContentText("Registrando localização a cada 1 minuto")
-            .SetSmallIcon(Android.Resource.Drawable.IcMenuMyLocation)
+            .SetSmallIcon(global::Android.Resource.Drawable.IcMenuMyLocation)
             .SetOngoing(true)
             .SetCategory(Notification.CategoryService)
             .Build();
@@ -101,7 +101,7 @@ public class LocationForegroundService : Service
                     await banco.LimparHistoricoAntigoAsync();
                 }
             }
-            catch (OperationCanceledException)
+            catch (global::System.OperationCanceledException)
             {
                 break;
             }
