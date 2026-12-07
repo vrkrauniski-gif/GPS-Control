@@ -1,4 +1,3 @@
-
 using SQLite;
 
 namespace GPSControl.Data;
@@ -61,8 +60,13 @@ public class LocationDatabase
     {
         var limite = DateTime.UtcNow.AddDays(-30);
 
-        await _database.DeleteAsync<LocationRecord>(
-            x => x.DataHora < limite);
+        var antigos = await _database.Table<LocationRecord>()
+            .Where(x => x.DataHora < limite)
+            .ToListAsync();
+
+        foreach (var registro in antigos)
+        {
+            await _database.DeleteAsync(registro);
+        }
     }
 }
-
