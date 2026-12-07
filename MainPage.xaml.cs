@@ -1,93 +1,91 @@
-
+using GPSControl.Data;
 using GPSControl.Services;
-using System.Text.Json;
 
 namespace GPSControl;
 
 public partial class MainPage : ContentPage
 {
     private readonly LocationService gps = new();
+    private readonly LocationDatabase banco = new();
+    private readonly Task inicializacaoBanco;
 
     public MainPage()
     {
         InitializeComponent();
+        inicializacaoBanco = banco.InicializarAsync();
     }
 
-    private async void CapturarLocalizacao_Clicked(
-        object sender, EventArgs e)
+    private async void CapturarLocalizacao_Clicked(object sender, EventArgs e)
     {
-        lblStatus.Text = "Buscando localização GPS...";
-
-        var local = await gps.ObterLocalizacaoAsync();
-
-        if (local == null)
+        try
         {
-            lblStatus.Text = "Não foi possível obter o GPS.";
-            await DisplayAlert("GPS", 
-                "Verifique a permissão de localização.", "OK");
-            return;
+            lblStatus.Text = "Buscando localização GPS...";
+
+            await inicializacaoBanco;
+
+            var local = await gps.ObterLocalizacaoAsync();
+
+            if (local == null)
+            {
+                lblStatus.Text = "Não foi possível obter o GPS.";
+                await DisplayAlert(
+                    "GPS",
+                    "Verifique se a localização está ativada e se a permissão foi concedida.",
+                    "OK");
+                return;
+            }
+
+            await banco.SalvarLocalizacaoAsync(
+                local.Latitude,
+                local.Longitude);
+
+            await banco.LimparHistoricoAntigoAsync();
+
+            lblStatus.Text =
+                $"Latitude: {local.Latitude:F6}\n" +
+                $"Longitude: {local.Longitude:F6}\n" +
+                $"Precisão: {local.Accuracy?.ToString("F1") ?? "N/D"} metros";
+
+            await DisplayAlert(
+                "GPS",
+                "Localização salva no banco de dados!",
+                "OK");
         }
-
-        var registro = new RegistroGps
+        catch (Exception ex)
         {
-            Latitude = local.Latitude,
-            Longitude = local.Longitude,
-            Data = DateTime.Now
-        };
-
-        var historico = CarregarHistorico();
-        historico.Add(registro);
-
-        Preferences.Default.Set(
-            "historico_gps",
-            JsonSerializer.Serialize(historico));
-
-        lblStatus.Text =
-            $"Latitude: {local.Latitude:F6}\n" +
-            $"Longitude: {local.Longitude:F6}\n" +
-            $"Precisão: {local.Accuracy?.ToString("F1") ?? "N/D"} metros";
-
-        await DisplayAlert("GPS",
-            "Localização registrada com sucesso!", "OK");
-    }
-
-    private async void ConsultarHistorico_Clicked(
-        object sender, EventArgs e)
-    {
-        var historico = CarregarHistorico();
-
-        if (historico.Count == 0)
-        {
-            await DisplayAlert("Histórico",
-                "Nenhuma localização registrada.", "OK");
-            return;
+            lblStatus.Text = "Erro ao salvar localização.";
+            await DisplayAlert("Erro", ex.Message, "OK");
         }
-
-        var texto = string.Join("\n\n",
-            historico.TakeLast(10).Reverse().Select(x =>
-                $"{x.Data:dd/MM/yyyy HH:mm:ss}\n" +
-                $"Lat: {x.Latitude:F6}\n" +
-                $"Lon: {x.Longitude:F6}"));
-
-        await DisplayAlert("Histórico GPS", texto, "Fechar");
     }
 
-    private List<RegistroGps> CarregarHistorico()
+    private async void ConsultarHistorico_Clicked(object sender, EventArgs e)
     {
-        var json = Preferences.Default.Get(
-            "historico_gps", "");
+        try
+        {
+            await inicializacaoBanco;
 
-        if (string.IsNullOrWhiteSpace(json))
-            return new List<RegistroGps>();
+            var historico = await banco.ObterHistoricoAsync();
 
-        return JsonSerializer.Deserialize<List<RegistroGps>>(json)
-            ?? new List<RegistroGps>();
+            if (historico.Count == 0)
+            {
+                await DisplayAlert(
+                    "Histórico",
+                    "Nenhuma localização registrada.",
+                    "OK");
+                return;
+            }
+
+            var texto = string.Join("\n\n",
+                historico.Take(10).Select(x =>
+                    $"{x.DataHora.ToLocalTime():dd/MM/yyyy HH:mm:ss}\n" +
+                    $"Lat: {x.Latitude:F6}\n" +
+                    $"Lon: {x.Longitude:F6}"));
+
+            await DisplayAlert("Histórico GPS", texto, "Fechar");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Erro", ex.Message, "OK");
+        }
     }
-}
-
-public class RegistroGps
-{
-    public double Latitude { get; set; }
-    public double Longitude { get; set; }
-    public DateTime Data { get; set; }
 }
