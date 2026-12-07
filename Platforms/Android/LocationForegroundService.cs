@@ -1,5 +1,5 @@
 using Android.App;
-using Android.Content;
+using global::Android.Content;
 using Android.OS;
 using GPSControl.Data;
 using Microsoft.Maui.Devices.Sensors;
@@ -33,7 +33,7 @@ public class LocationForegroundService : Service
 
         var notification = CriarNotificacao();
         if (Build.VERSION.SdkInt >= BuildVersionCodes.Q)
-            StartForeground(NotificationId, notification, Android.Content.PM.ForegroundService.TypeLocation);
+            StartForeground(NotificationId, notification, global::Android.Content.PM.ForegroundService.TypeLocation);
         else
             StartForeground(NotificationId, notification);
 
@@ -114,7 +114,7 @@ public class LocationForegroundService : Service
             {
                 await Task.Delay(TimeSpan.FromMinutes(1), token);
             }
-            catch (OperationCanceledException)
+            catch (global::System.OperationCanceledException)
             {
                 break;
             }
