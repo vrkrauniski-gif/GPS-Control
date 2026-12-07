@@ -49,6 +49,14 @@
                 HeightRequest="55" />
 
             <Button
+                Text="CONFIGURAR LOCALIZAÇÃO SEMPRE"
+                Clicked="ConfigurarLocalizacaoSempre_Clicked"
+                BackgroundColor="#475569"
+                TextColor="White"
+                CornerRadius="12"
+                HeightRequest="55" />
+
+            <Button
                 Text="CAPTURAR LOCALIZAÇÃO GPS"
                 Clicked="CapturarLocalizacao_Clicked"
                 BackgroundColor="#2563EB"
