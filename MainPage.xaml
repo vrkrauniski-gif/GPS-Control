@@ -21,26 +21,32 @@
                 TextColor="#AAB5C5"
                 HorizontalOptions="Center" />
 
-            <Frame
-                BackgroundColor="#1E293B"
-                CornerRadius="15"
-                Padding="20">
-
+            <Frame BackgroundColor="#1E293B" CornerRadius="15" Padding="20">
                 <VerticalStackLayout Spacing="12">
-
-                    <Label
-                        Text="STATUS DO GPS"
-                        TextColor="#AAB5C5"
-                        FontSize="14" />
-
+                    <Label Text="STATUS DO GPS" TextColor="#AAB5C5" FontSize="14" />
                     <Label
                         x:Name="lblStatus"
                         Text="Aguardando localização..."
                         TextColor="White"
                         FontSize="17" />
-
                 </VerticalStackLayout>
             </Frame>
+
+            <Button
+                Text="INICIAR RASTREAMENTO (1 MINUTO)"
+                Clicked="IniciarRastreamento_Clicked"
+                BackgroundColor="#15803D"
+                TextColor="White"
+                CornerRadius="12"
+                HeightRequest="55" />
+
+            <Button
+                Text="PARAR RASTREAMENTO"
+                Clicked="PararRastreamento_Clicked"
+                BackgroundColor="#B91C1C"
+                TextColor="White"
+                CornerRadius="12"
+                HeightRequest="55" />
 
             <Button
                 Text="CAPTURAR LOCALIZAÇÃO GPS"
@@ -57,6 +63,12 @@
                 TextColor="White"
                 CornerRadius="12"
                 HeightRequest="55" />
+
+            <Label
+                Text="O rastreamento em segundo plano mantém uma notificação visível enquanto estiver ativo."
+                TextColor="#AAB5C5"
+                FontSize="12"
+                HorizontalTextAlignment="Center" />
 
         </VerticalStackLayout>
     </ScrollView>
