@@ -1,5 +1,6 @@
 using GPSControl.Data;
 using GPSControl.Services;
+using Microsoft.Maui.ApplicationModel;
 
 namespace GPSControl;
 
@@ -13,32 +14,89 @@ public partial class MainPage : ContentPage
         InitializeComponent();
     }
 
+    private async void IniciarRastreamento_Clicked(object sender, EventArgs e)
+    {
+#if ANDROID
+        try
+        {
+            var status = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
+            if (status != PermissionStatus.Granted)
+                status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+
+            if (status != PermissionStatus.Granted)
+            {
+                await DisplayAlert("Permissão necessária",
+                    "Autorize o acesso à localização precisa para iniciar o rastreamento.", "OK");
+                return;
+            }
+
+            var notificacao = await Permissions.CheckStatusAsync<Permissions.PostNotifications>();
+            if (notificacao != PermissionStatus.Granted)
+                await Permissions.RequestAsync<Permissions.PostNotifications>();
+
+            await banco.InicializarAsync();
+
+            var context = Android.App.Application.Context;
+            var intent = new Android.Content.Intent(context, typeof(Platforms.Android.LocationForegroundService));
+            intent.SetAction(Platforms.Android.LocationForegroundService.ActionStart);
+
+            if (Android.OS.Build.VERSION.SdkInt >= Android.OS.BuildVersionCodes.O)
+                context.StartForegroundService(intent);
+            else
+                context.StartService(intent);
+
+            lblStatus.Text = "Rastreamento iniciado. Nova posição a cada 1 minuto.";
+            await DisplayAlert("GPS-Control",
+                "Rastreamento iniciado. Ele continuará em segundo plano com uma notificação ativa.", "OK");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Não foi possível iniciar", ex.Message, "OK");
+        }
+#else
+        await DisplayAlert("GPS-Control", "O rastreamento em segundo plano está disponível nesta versão Android.", "OK");
+#endif
+    }
+
+    private async void PararRastreamento_Clicked(object sender, EventArgs e)
+    {
+#if ANDROID
+        try
+        {
+            var context = Android.App.Application.Context;
+            var intent = new Android.Content.Intent(context, typeof(Platforms.Android.LocationForegroundService));
+            intent.SetAction(Platforms.Android.LocationForegroundService.ActionStop);
+            context.StartService(intent);
+            lblStatus.Text = "Comando para parar o rastreamento enviado.";
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Erro", ex.Message, "OK");
+        }
+#else
+        await DisplayAlert("GPS-Control", "Comando disponível somente no Android.", "OK");
+#endif
+    }
+
     private async void CapturarLocalizacao_Clicked(object sender, EventArgs e)
     {
         try
         {
             lblStatus.Text = "Preparando banco de dados...";
-
             await banco.InicializarAsync();
 
             lblStatus.Text = "Buscando localização GPS...";
-
             var local = await gps.ObterLocalizacaoAsync();
 
             if (local == null)
             {
                 lblStatus.Text = "Não foi possível obter o GPS.";
-                await DisplayAlert(
-                    "GPS",
-                    "Verifique se a localização está ativada e se a permissão foi concedida.",
-                    "OK");
+                await DisplayAlert("GPS",
+                    "Verifique se a localização está ativada e se a permissão foi concedida.", "OK");
                 return;
             }
 
-            await banco.SalvarLocalizacaoAsync(
-                local.Latitude,
-                local.Longitude);
-
+            await banco.SalvarLocalizacaoAsync(local.Latitude, local.Longitude);
             await banco.LimparHistoricoAntigoAsync();
 
             lblStatus.Text =
@@ -46,10 +104,7 @@ public partial class MainPage : ContentPage
                 $"Longitude: {local.Longitude:F6}\n" +
                 $"Precisão: {local.Accuracy?.ToString("F1") ?? "N/D"} metros";
 
-            await DisplayAlert(
-                "GPS",
-                "Localização salva no banco de dados!",
-                "OK");
+            await DisplayAlert("GPS", "Localização salva no banco de dados!", "OK");
         }
         catch (Exception ex)
         {
@@ -63,23 +118,16 @@ public partial class MainPage : ContentPage
         try
         {
             await banco.InicializarAsync();
-
             var historico = await banco.ObterHistoricoAsync();
 
             if (historico.Count == 0)
             {
-                await DisplayAlert(
-                    "Histórico",
-                    "Nenhuma localização registrada.",
-                    "OK");
+                await DisplayAlert("Histórico", "Nenhuma localização registrada.", "OK");
                 return;
             }
 
-            var texto = string.Join("\n\n",
-                historico.Take(10).Select(x =>
-                    $"{x.DataHora.ToLocalTime():dd/MM/yyyy HH:mm:ss}\n" +
-                    $"Lat: {x.Latitude:F6}\n" +
-                    $"Lon: {x.Longitude:F6}"));
+            var texto = string.Join("\n\n", historico.Take(10).Select(x =>
+                $"{x.DataHora.ToLocalTime():dd/MM/yyyy HH:mm:ss}\nLat: {x.Latitude:F6}\nLon: {x.Longitude:F6}"));
 
             await DisplayAlert("Histórico GPS", texto, "Fechar");
         }
