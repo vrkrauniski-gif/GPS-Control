@@ -36,6 +36,9 @@ public partial class MainPage : ContentPage
 
             await banco.InicializarAsync();
 
+            var prefs = Android.App.Application.Context.GetSharedPreferences("gpscontrol_tracking", Android.Content.FileCreationMode.Private);
+            prefs?.Edit()?.PutBoolean("tracking_enabled", true)?.Apply();
+
             var context = Android.App.Application.Context;
             var intent = new Android.Content.Intent(context, typeof(Platforms.Android.LocationForegroundService));
             intent.SetAction(Platforms.Android.LocationForegroundService.ActionStart);
@@ -64,6 +67,9 @@ public partial class MainPage : ContentPage
         try
         {
             var context = Android.App.Application.Context;
+            var prefs = context.GetSharedPreferences("gpscontrol_tracking", Android.Content.FileCreationMode.Private);
+            prefs?.Edit()?.PutBoolean("tracking_enabled", false)?.Apply();
+
             var intent = new Android.Content.Intent(context, typeof(Platforms.Android.LocationForegroundService));
             intent.SetAction(Platforms.Android.LocationForegroundService.ActionStop);
             context.StartService(intent);
@@ -75,6 +81,30 @@ public partial class MainPage : ContentPage
         }
 #else
         await DisplayAlert("GPS-Control", "Comando disponível somente no Android.", "OK");
+#endif
+    }
+
+
+    private async void ConfigurarLocalizacaoSempre_Clicked(object sender, EventArgs e)
+    {
+#if ANDROID
+        try
+        {
+            await DisplayAlert(
+                "Permissão de localização",
+                "Para reiniciar o rastreamento após o celular ligar, abra as configurações do GPS-Control e selecione Permissões > Localização > Permitir o tempo todo. Também mantenha a notificação permitida.",
+                "Abrir configurações");
+
+            var intent = new Android.Content.Intent(
+                Android.Provider.Settings.ActionApplicationDetailsSettings,
+                Android.Net.Uri.Parse("package:" + Android.App.Application.Context.PackageName));
+            intent.AddFlags(Android.Content.ActivityFlags.NewTask);
+            Android.App.Application.Context.StartActivity(intent);
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Configurações", ex.Message, "OK");
+        }
 #endif
     }
 
