@@ -1,7 +1,6 @@
 using Android.App;
 using Android.Content;
 using Android.OS;
-using AndroidX.Core.App;
 using GPSControl.Data;
 using Microsoft.Maui.Devices.Sensors;
 
