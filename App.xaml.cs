@@ -9,40 +9,34 @@ public partial class App : Application
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        var status = new Label
+        try
         {
-            Text = "GPS-CONTROL\n\nTESTE DE INICIALIZAÇÃO\n\nSe esta mensagem aparece, o Android e o .NET MAUI conseguiram abrir a interface.",
-            TextColor = Colors.White,
-            FontSize = 20,
-            HorizontalTextAlignment = TextAlignment.Center,
-            VerticalTextAlignment = TextAlignment.Center
-        };
-
-        var botao = new Button
+            return new Window(new MainPage());
+        }
+        catch (Exception ex)
         {
-            Text = "TESTAR INTERFACE",
-            BackgroundColor = Colors.DodgerBlue,
-            TextColor = Colors.White
-        };
-
-        botao.Clicked += (sender, args) =>
-        {
-            status.Text = "INTERFACE FUNCIONANDO!\n\nO próximo passo será corrigir a tela principal.";
-        };
-
-        var pagina = new ContentPage
-        {
-            Title = "GPS-Control - Teste",
-            BackgroundColor = Color.FromArgb("#101827"),
-            Content = new VerticalStackLayout
+            var mensagem = new Label
             {
-                Padding = 24,
-                Spacing = 24,
-                VerticalOptions = LayoutOptions.Center,
-                Children = { status, botao }
-            }
-        };
+                Text = "ERRO AO ABRIR A TELA PRINCIPAL\n\n" + ex.ToString(),
+                TextColor = Colors.White,
+                FontSize = 14
+            };
 
-        return new Window(pagina);
+            var pagina = new ContentPage
+            {
+                Title = "Diagnóstico GPS-Control",
+                BackgroundColor = Colors.DarkRed,
+                Content = new ScrollView
+                {
+                    Content = new VerticalStackLayout
+                    {
+                        Padding = 20,
+                        Children = { mensagem }
+                    }
+                }
+            };
+
+            return new Window(pagina);
+        }
     }
 }
