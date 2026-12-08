@@ -14,8 +14,80 @@ public partial class MainPage : ContentPage
         InitializeComponent();
     }
 
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        try
+        {
+            await banco.InicializarAsync();
+            var autenticado = await FirebaseSyncService.TemSessaoLocalAsync();
+            painelLogin.IsVisible = !autenticado;
+            painelRastreamento.IsVisible = autenticado;
+            if (autenticado)
+            {
+                var numero = await FirebaseSyncService.ObterNumeroPedestreAsync() ?? "";
+                lblPedestre.Text = "Pedestre " + numero;
+                lblStatus.Text = "Conta conectada. Aguardando localização...";
+            }
+        }
+        catch (Exception ex)
+        {
+            painelLogin.IsVisible = true;
+            painelRastreamento.IsVisible = false;
+            lblLoginStatus.Text = "Não foi possível verificar a sessão: " + ex.Message;
+        }
+    }
+
+    private async void Entrar_Clicked(object sender, EventArgs e)
+    {
+        try
+        {
+            lblLoginStatus.Text = "Verificando acesso...";
+            var sincronizacao = new FirebaseSyncService(banco);
+            await sincronizacao.EntrarAsync(txtNumeroPedestre.Text ?? "", txtSenha.Text ?? "");
+            var numero = await FirebaseSyncService.ObterNumeroPedestreAsync() ?? "";
+            lblPedestre.Text = "Pedestre " + numero;
+            txtSenha.Text = "";
+            painelLogin.IsVisible = false;
+            painelRastreamento.IsVisible = true;
+            lblStatus.Text = "Login realizado. Aguardando início do rastreamento.";
+        }
+        catch (Exception ex)
+        {
+            lblLoginStatus.Text = ex.Message;
+        }
+    }
+
+    private async void Sair_Clicked(object sender, EventArgs e)
+    {
+        bool confirmar = await DisplayAlert("Sair da conta",
+            "O rastreamento será interrompido neste aparelho. Deseja continuar?", "Sim", "Não");
+        if (!confirmar) return;
+
+#if ANDROID
+        var context = Android.App.Application.Context;
+        var prefs = context.GetSharedPreferences("gpscontrol_tracking", Android.Content.FileCreationMode.Private);
+        prefs?.Edit()?.PutBoolean("tracking_enabled", false)?.Apply();
+        var intent = new Android.Content.Intent(context, typeof(Platforms.Android.LocationForegroundService));
+        intent.SetAction(Platforms.Android.LocationForegroundService.ActionStop);
+        context.StartService(intent);
+#endif
+        await new FirebaseSyncService(banco).SairAsync();
+        painelRastreamento.IsVisible = false;
+        painelLogin.IsVisible = true;
+        txtSenha.Text = "";
+        txtNumeroPedestre.Text = "";
+        lblLoginStatus.Text = "Você saiu da conta.";
+    }
+
     private async void IniciarRastreamento_Clicked(object sender, EventArgs e)
     {
+        if (!await FirebaseSyncService.TemSessaoLocalAsync())
+        {
+            painelLogin.IsVisible = true;
+            painelRastreamento.IsVisible = false;
+            return;
+        }
 #if ANDROID
         try
         {
@@ -84,7 +156,6 @@ public partial class MainPage : ContentPage
 #endif
     }
 
-
     private async void ConfigurarLocalizacaoSempre_Clicked(object sender, EventArgs e)
     {
 #if ANDROID
@@ -110,6 +181,11 @@ public partial class MainPage : ContentPage
 
     private async void CapturarLocalizacao_Clicked(object sender, EventArgs e)
     {
+        if (!await FirebaseSyncService.TemSessaoLocalAsync())
+        {
+            await DisplayAlert("Acesso", "Entre com o número do pedestre e a senha.", "OK");
+            return;
+        }
         try
         {
             lblStatus.Text = "Preparando banco de dados...";
