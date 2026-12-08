@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>GPS-Control | Painel</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root { color-scheme: dark; --bg:#0b1220; --panel:#172338; --panel2:#202f46; --line:#30415a; --text:#edf3fb; --muted:#9eacc0; --blue:#2563eb; --green:#16a34a; --red:#dc2626; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:var(--bg); }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 22px; background:#111c2e; border-bottom:1px solid var(--line); }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:800; letter-spacing:.04em; }
+    .brand-mark { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; background:var(--blue); font-size:20px; }
+    .top-actions { display:flex; align-items:center; gap:12px; }
+    .muted { color:var(--muted); }
+    .btn { border:0; border-radius:10px; padding:10px 14px; color:white; background:var(--blue); font-weight:650; }
+    .btn.secondary { background:#33445f; }
+    .btn.danger { background:#991b1b; }
+    .hidden { display:none !important; }
+    .login-wrap { min-height:calc(100vh - 70px); display:grid; place-items:center; padding:22px; }
+    .login-card { width:min(440px,100%); padding:28px; background:var(--panel); border:1px solid var(--line); border-radius:18px; box-shadow:0 20px 60px #0005; }
+    .login-card h1 { margin:0 0 8px; font-size:25px; }
+    .field { display:grid; gap:7px; margin:16px 0; }
+    .field label { color:var(--muted); font-size:13px; }
+    .field input { width:100%; padding:12px 13px; border:1px solid var(--line); border-radius:10px; color:var(--text); background:#0e192a; }
+    .login-card .btn { width:100%; margin-top:8px; padding:13px; }
+    .message { min-height:22px; margin-top:12px; color:#fca5a5; font-size:13px; }
+    .layout { display:grid; grid-template-columns:350px minmax(0,1fr); height:calc(100vh - 71px); min-height:570px; }
+    aside { overflow:auto; padding:18px; border-right:1px solid var(--line); background:#101b2d; }
+    .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0 20px; }
+    .stat { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:13px; }
+    .stat strong { display:block; font-size:25px; }
+    .stat span { color:var(--muted); font-size:12px; }
+    .section-title { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:18px 0 10px; }
+    .section-title h2 { margin:0; font-size:16px; }
+    .device-list { display:grid; gap:9px; }
+    .device { width:100%; text-align:left; padding:13px; background:var(--panel); border:1px solid var(--line); border-radius:12px; color:var(--text); }
+    .device.selected { border-color:#60a5fa; box-shadow:inset 0 0 0 1px #60a5fa; }
+    .device-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:700; }
+    .device-meta { margin-top:7px; color:var(--muted); font-size:12px; line-height:1.5; }
+    .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; background:#64748b; }
+    .dot.online { background:#22c55e; }
+    .dot.offline { background:#f97316; }
+    .map-area { display:grid; grid-template-rows:minmax(280px,1fr) auto; min-width:0; }
+    #map { width:100%; height:100%; min-height:400px; background:#dbe5ef; }
+    .bottom-panel { max-height:235px; overflow:auto; padding:14px 18px; background:#101b2d; border-top:1px solid var(--line); }
+    .history-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+    .history-head h2 { margin:0; font-size:15px; }
+    .history-tools { display:flex; flex-wrap:wrap; gap:8px; }
+    .history-tools input { padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:#0e192a; color:var(--text); }
+    .history-list { margin-top:10px; display:flex; flex-wrap:wrap; gap:8px; color:var(--muted); font-size:12px; }
+    .history-item { background:var(--panel); padding:7px 9px; border-radius:8px; }
+    .empty { padding:18px; text-align:center; color:var(--muted); background:var(--panel); border:1px dashed var(--line); border-radius:12px; font-size:13px; }
+    .notice { color:var(--muted); font-size:12px; line-height:1.5; margin-top:18px; }
+    @media (max-width:800px) {
+      .topbar { padding:12px 14px; }
+      .layout { display:flex; flex-direction:column; height:auto; min-height:calc(100vh - 62px); }
+      aside { order:2; border-right:0; border-top:1px solid var(--line); overflow:visible; }
+      .map-area { order:1; display:flex; flex-direction:column; }
+      #map { height:52vh; min-height:340px; }
+      .bottom-panel { max-height:none; }
+      .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">⌖</span><span>GPS-CONTROL <small class="muted">/ PAINEL</small></span></div>
+    <div class="top-actions">
+      <span id="user-label" class="muted"></span>
+      <button id="logout-btn" class="btn secondary hidden" type="button">Sair</button>
+    </div>
+  </header>
+
+  <main id="login-view" class="login-wrap">
+    <section class="login-card">
+      <h1>Painel de monitoramento</h1>
+      <p class="muted">Entre com a conta administradora para visualizar os dispositivos e seus trajetos.</p>
+      <form id="login-form">
+        <div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" value="vrkrauniski@gmail.com" required></div>
+        <div class="field"><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" required></div>
+        <button class="btn" type="submit">Entrar no painel</button>
+      </form>
+      <div id="login-message" class="message" role="status"></div>
+      <p class="notice">Acesso restrito à conta administradora configurada no Firebase.</p>
+    </section>
+  </main>
+
+  <main id="app-view" class="layout hidden">
+    <aside>
+      <div class="section-title"><h2>Resumo da frota</h2><span id="refresh-label" class="muted">Ao vivo</span></div>
+      <div class="stats">
+        <div class="stat"><strong id="total-devices">0</strong><span>Dispositivos</span></div>
+        <div class="stat"><strong id="online-devices">0</strong><span>Com contato recente</span></div>
+      </div>
+      <div class="section-title"><h2>Dispositivos</h2><span id="device-count" class="muted">0</span></div>
+      <div id="device-list" class="device-list"><div class="empty">Aguardando dados do Firebase...</div></div>
+      <p class="notice">Um dispositivo é considerado recente quando informou localização nos últimos 5 minutos. O rastreador continua gravando no celular quando está sem internet e sincroniza quando a conexão retorna.</p>
+    </aside>
+    <section class="map-area">
+      <div id="map" aria-label="Mapa de localizações dos dispositivos"></div>
+      <div class="bottom-panel">
+        <div class="history-head">
+          <h2 id="history-title">Histórico de posições</h2>
+          <div class="history-tools">
+            <input id="history-date" type="date" aria-label="Filtrar histórico por data">
+            <button id="history-btn" class="btn" type="button" disabled>Carregar histórico</button>
+            <button id="clear-route-btn" class="btn secondary" type="button">Limpar rota</button>
+          </div>
+        </div>
+        <div id="history-list" class="history-list"><span>Selecione um dispositivo para consultar o trajeto.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot, query, orderBy, limit, getDocs, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAx4jM6Gl4U8vqoduaeqahf0TpGxBCZ0tM",
+      authDomain: "gps-control-188b6.firebaseapp.com",
+      projectId: "gps-control-188b6",
+      storageBucket: "gps-control-188b6.firebasestorage.app",
+      messagingSenderId: "992392667117",
+      appId: "1:992392667117:web:284ffb9bf203a8821f11e4"
+    };
+    const ADMIN_UID = "o9zEkCVBZcWcQKorIUsAC93zizr1";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const loginView = document.getElementById("login-view");
+    const appView = document.getElementById("app-view");
+    const loginMessage = document.getElementById("login-message");
+    const loginForm = document.getElementById("login-form");
+    const logoutBtn = document.getElementById("logout-btn");
+    const userLabel = document.getElementById("user-label");
+    const deviceList = document.getElementById("device-list");
+    const historyList = document.getElementById("history-list");
+    const historyBtn = document.getElementById("history-btn");
+    const historyDate = document.getElementById("history-date");
+
+    let map = null;
+    let parentUnsubscribe = null;
+    const pointUnsubscribes = new Map();
+    const devices = new Map();
+    const markers = new Map();
+    let selectedDeviceId = null;
+    let routeLine = null;
+    let historyMarkers = [];
+
+    function showError(element, message) {
+      element.textContent = message;
+    }
+    function escapeHtml(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+        return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c];
+      });
+    }
+    function asDate(value) {
+      if (!value) return null;
+      if (typeof value.toDate === "function") return value.toDate();
+      const d = new Date(value);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    function formatDate(value) {
+      const date = asDate(value);
+      return date ? date.toLocaleString("pt-BR") : "Sem registro";
+    }
+    function formatCoordinate(value) {
+      const n = Number(value);
+      return Number.isFinite(n) ? n.toFixed(6) : "—";
+    }
+    function initMap() {
+      if (map) return;
+      map = L.map("map").setView([-14.235, -51.925], 4);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(map);
+    }
+    function markerIcon(isRecent) {
+      const color = isRecent ? "#22c55e" : "#f97316";
+      return L.divIcon({
+        className: "",
+        html: '<div style="width:18px;height:18px;border:3px solid white;border-radius:50%;background:' + color + ';box-shadow:0 1px 8px #1118"></div>',
+        iconSize: [18,18],
+        iconAnchor: [9,9]
+      });
+    }
+    function isRecent(device) {
+      const date = asDate(device.lastPoint && device.lastPoint.dataHora) || asDate(device.data.ultimoContato);
+      return !!date && (Date.now() - date.getTime()) <= 5 * 60 * 1000;
+    }
+    function updateMarker(device) {
+      if (!map || !device.lastPoint) return;
+      const lat = Number(device.lastPoint.latitude);
+      const lon = Number(device.lastPoint.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      const position = [lat, lon];
+      const popup = "<b>" + escapeHtml(device.name) + "</b><br>Latitude: " +
+        formatCoordinate(lat) + "<br>Longitude: " + formatCoordinate(lon) +
+        "<br>Última posição: " + escapeHtml(formatDate(device.lastPoint.dataHora));
+      if (markers.has(device.id)) {
+        markers.get(device.id).setLatLng(position).setIcon(markerIcon(isRecent(device))).setPopupContent(popup);
+      } else {
+        markers.set(device.id, L.marker(position, { icon: markerIcon(isRecent(device)) }).addTo(map).bindPopup(popup));
+      }
+    }
+    function renderDevices() {
+      const list = Array.from(devices.values()).sort(function (a,b) {
+        return (asDate(b.data.ultimoContato)?.getTime() || 0) - (asDate(a.data.ultimoContato)?.getTime() || 0);
+      });
+      document.getElementById("total-devices").textContent = String(list.length);
+      document.getElementById("online-devices").textContent = String(list.filter(isRecent).length);
+      document.getElementById("device-count").textContent = String(list.length);
+      if (!list.length) {
+        deviceList.innerHTML = '<div class="empty">Nenhum dispositivo cadastrado ainda.</div>';
+        return;
+      }
+      deviceList.innerHTML = list.map(function (device) {
+        const recent = isRecent(device);
+        const selected = selectedDeviceId === device.id;
+        const point = device.lastPoint;
+        return '<button type="button" class="device ' + (selected ? "selected" : "") + '" data-device="' + escapeHtml(device.id) + '">' +
+          '<div class="device-head"><span>' + escapeHtml(device.name) + '</span><span class="muted">' + (recent ? "Online" : "Sem contato recente") + '</span></div>' +
+          '<div class="device-meta"><span class="dot ' + (recent ? "online" : "offline") + '"></span>Último contato: ' + escapeHtml(formatDate(device.data.ultimoContato || (point && point.dataHora))) +
+          '<br>Latitude: ' + (point ? formatCoordinate(point.latitude) : "Aguardando") +
+          ' &nbsp; Longitude: ' + (point ? formatCoordinate(point.longitude) : "Aguardando") + '</div></button>';
+      }).join("");
+      deviceList.querySelectorAll("[data-device]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          selectDevice(button.getAttribute("data-device"));
+        });
+      });
+    }
+    function selectDevice(id) {
+      selectedDeviceId = id;
+      const device = devices.get(id);
+      if (device && device.lastPoint && map) {
+        const p = [Number(device.lastPoint.latitude), Number(device.lastPoint.longitude)];
+        if (Number.isFinite(p[0]) && Number.isFinite(p[1])) {
+          map.setView(p, 16);
+          const marker = markers.get(id);
+          if (marker) marker.openPopup();
+        }
+      }
+      historyBtn.disabled = !device;
+      document.getElementById("history-title").textContent = device ? "Histórico — " + device.name : "Histórico de posições";
+      renderDevices();
+      historyList.innerHTML = "<span>Use “Carregar histórico” para consultar as posições deste dispositivo.</span>";
+    }
+    function clearHistoryLayers() {
+      if (routeLine && map) map.removeLayer(routeLine);
+      routeLine = null;
+      historyMarkers.forEach(function (marker) { if (map) map.removeLayer(marker); });
+      historyMarkers = [];
+    }
+    async function loadHistory() {
+      if (!selectedDeviceId) return;
+      const buttonText = historyBtn.textContent;
+      historyBtn.disabled = true;
+      historyBtn.textContent = "Carregando...";
+      historyList.textContent = "Consultando posições salvas...";
+      clearHistoryLayers();
+      try {
+        const pointsRef = collection(db, "localizacoes", selectedDeviceId, "pontos");
+        const day = historyDate.value;
+        let constraints = [orderBy("dataHora", "desc"), limit(300)];
+        if (day) {
+          const start = new Date(day + "T00:00:00");
+          const end = new Date(day + "T23:59:59.999");
+          constraints = [
+            where("dataHora", ">=", Timestamp.fromDate(start)),
+            where("dataHora", "<=", Timestamp.fromDate(end)),
+            orderBy("dataHora", "asc"),
+            limit(1000)
+          ];
+        }
+        const snapshot = await getDocs(query(pointsRef, ...constraints));
+        const points = snapshot.docs.map(function (doc) { return doc.data(); }).filter(function (point) {
+          return Number.isFinite(Number(point.latitude)) && Number.isFinite(Number(point.longitude));
+        });
+        points.sort(function (a,b) {
+          return (asDate(a.dataHora)?.getTime() || 0) - (asDate(b.dataHora)?.getTime() || 0);
+        });
+        if (!points.length) {
+          historyList.textContent = "Nenhuma posição encontrada para esse período.";
+          return;
+        }
+        const coords = points.map(function (p) { return [Number(p.latitude), Number(p.longitude)]; });
+        if (coords.length > 1) {
+          routeLine = L.polyline(coords, { color:"#60a5fa", weight:4, opacity:.85 }).addTo(map);
+          map.fitBounds(routeLine.getBounds(), { padding:[30,30], maxZoom:16 });
+        } else {
+          map.setView(coords[0], 16);
+        }
+        historyMarkers.push(L.circleMarker(coords[0], { radius:7, color:"#fff", weight:2, fillColor:"#16a34a", fillOpacity:1 }).addTo(map).bindPopup("Início: " + escapeHtml(formatDate(points[0].dataHora))));
+        if (coords.length > 1) {
+          historyMarkers.push(L.circleMarker(coords[coords.length-1], { radius:7, color:"#fff", weight:2, fillColor:"#dc2626", fillOpacity:1 }).addTo(map).bindPopup("Ponto mais recente: " + escapeHtml(formatDate(points[points.length-1].dataHora))));
+        }
+        historyList.innerHTML = points.slice(-12).reverse().map(function (point) {
+          return '<span class="history-item">' + escapeHtml(formatDate(point.dataHora)) + ' · ' +
+            formatCoordinate(point.latitude) + ', ' + formatCoordinate(point.longitude) + '</span>';
+        }).join("");
+        document.getElementById("history-title").textContent = "Histórico — " + devices.get(selectedDeviceId).name + " (" + points.length + " posições)";
+      } catch (error) {
+        historyList.textContent = "Erro ao consultar histórico: " + error.message;
+      } finally {
+        historyBtn.disabled = !selectedDeviceId;
+        historyBtn.textContent = buttonText;
+      }
+    }
+    function stopListeners() {
+      if (parentUnsubscribe) parentUnsubscribe();
+      parentUnsubscribe = null;
+      pointUnsubscribes.forEach(function (unsubscribe) { unsubscribe(); });
+      pointUnsubscribes.clear();
+      devices.clear();
+      markers.forEach(function (marker) { if (map) map.removeLayer(marker); });
+      markers.clear();
+      clearHistoryLayers();
+    }
+    function startListeners() {
+      stopListeners();
+      initMap();
+      parentUnsubscribe = onSnapshot(collection(db, "localizacoes"), function (snapshot) {
+        const currentIds = new Set();
+        snapshot.forEach(function (documentSnapshot) {
+          const id = documentSnapshot.id;
+          currentIds.add(id);
+          const existing = devices.get(id) || { id:id, data:{}, lastPoint:null, name:"Dispositivo " + (devices.size + 1) };
+          existing.data = documentSnapshot.data();
+          existing.name = existing.data.nome || existing.data.identificacao || ("Dispositivo " + id.slice(0,6));
+          devices.set(id, existing);
+          if (!pointUnsubscribes.has(id)) {
+            const pointsQuery = query(collection(db, "localizacoes", id, "pontos"), orderBy("dataHora", "desc"), limit(1));
+            const unsubscribe = onSnapshot(pointsQuery, function (pointsSnapshot) {
+              if (!devices.has(id)) return;
+              const device = devices.get(id);
+              device.lastPoint = pointsSnapshot.empty ? null : pointsSnapshot.docs[0].data();
+              updateMarker(device);
+              renderDevices();
+            }, function (error) {
+              console.error("Falha lendo posição do dispositivo", id, error);
+            });
+            pointUnsubscribes.set(id, unsubscribe);
+          }
+        });
+        Array.from(devices.keys()).forEach(function (id) {
+          if (!currentIds.has(id)) {
+            devices.delete(id);
+            const unsubscribe = pointUnsubscribes.get(id);
+            if (unsubscribe) unsubscribe();
+            pointUnsubscribes.delete(id);
+            const marker = markers.get(id);
+            if (marker) map.removeLayer(marker);
+            markers.delete(id);
+          }
+        });
+        renderDevices();
+      }, function (error) {
+        deviceList.innerHTML = '<div class="empty">Não foi possível ler os dispositivos: ' + escapeHtml(error.message) + '</div>';
+      });
+      setTimeout(function () { if (map) map.invalidateSize(); }, 250);
+    }
+
+    loginForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      loginMessage.textContent = "Autenticando...";
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      try {
+        const result = await signInWithEmailAndPassword(auth, email, password);
+        if (result.user.uid !== ADMIN_UID) {
+          await signOut(auth);
+          throw new Error("Esta conta não está autorizada como administradora do GPS-Control.");
+        }
+      } catch (error) {
+        loginMessage.textContent = error.code === "auth/invalid-credential"
+          ? "E-mail ou senha incorretos."
+          : error.message;
+      }
+    });
+    logoutBtn.addEventListener("click", function () { signOut(auth); });
+    historyBtn.addEventListener("click", loadHistory);
+    document.getElementById("clear-route-btn").addEventListener("click", function () {
+      clearHistoryLayers();
+      historyList.textContent = "Rota removida do mapa.";
+    });
+
+    onAuthStateChanged(auth, function (user) {
+      if (!user) {
+        stopListeners();
+        appView.classList.add("hidden");
+        loginView.classList.remove("hidden");
+        logoutBtn.classList.add("hidden");
+        userLabel.textContent = "";
+        return;
+      }
+      if (user.uid !== ADMIN_UID) {
+        signOut(auth);
+        loginMessage.textContent = "Acesso restrito à conta administradora.";
+        return;
+      }
+      loginView.classList.add("hidden");
+      appView.classList.remove("hidden");
+      logoutBtn.classList.remove("hidden");
+      userLabel.textContent = user.email || "Administrador";
+      startListeners();
+    });
+  </script>
+</body>
+</html>
