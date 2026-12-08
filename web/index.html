@@ -113,6 +113,7 @@
           </div>
         </div>
         <div id="history-list" class="history-list"><span>Selecione um dispositivo para consultar o trajeto.</span></div>
+        <div id="history-debug" class="notice" aria-live="polite"></div>
       </div>
     </section>
   </main>
@@ -325,6 +326,14 @@
           return '<span class="history-item">' + escapeHtml(formatDate(point.dataHora)) + ' · ' +
             formatCoordinate(point.latitude) + ', ' + formatCoordinate(point.longitude) + '</span>';
         }).join("");
+        const debugPoint = points[points.length - 1];
+        const rawDate = debugPoint.dataHora;
+        const parsedDate = asDate(rawDate);
+        document.getElementById("history-debug").textContent =
+          "Diagnóstico do horário: tipo=" + (rawDate === null ? "null" : typeof rawDate) +
+          "; Firestore Timestamp=" + (rawDate && typeof rawDate.toDate === "function" ? "sim" : "não") +
+          "; UTC recebido=" + (parsedDate ? parsedDate.toISOString() : "inválido") +
+          "; horário exibido=" + formatDate(rawDate);
         document.getElementById("history-title").textContent = "Histórico — " + devices.get(selectedDeviceId).name + " (" + points.length + " posições)";
       } catch (error) {
         historyList.textContent = "Erro ao consultar histórico: " + error.message;
