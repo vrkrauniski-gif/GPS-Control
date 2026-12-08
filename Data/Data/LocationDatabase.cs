@@ -1,4 +1,5 @@
 using SQLite;
+using Microsoft.Maui.Storage;
 
 namespace GPSControl.Data;
 
@@ -10,6 +11,7 @@ public class LocationRecord
     public double Longitude { get; set; }
     public DateTime DataHora { get; set; }
     public bool Sincronizado { get; set; }
+    public string? OwnerUid { get; set; }
 }
 
 public class LocationDatabase
@@ -25,16 +27,33 @@ public class LocationDatabase
     public async Task InicializarAsync()
     {
         await _database.CreateTableAsync<LocationRecord>();
+        try
+        {
+            await _database.ExecuteAsync("ALTER TABLE LocationRecord ADD COLUMN OwnerUid TEXT");
+        }
+        catch (SQLiteException ex) when (ex.Message.Contains("duplicate column", StringComparison.OrdinalIgnoreCase))
+        {
+            // A coluna já existe: banco atualizado.
+        }
+    }
+
+    public async Task AtribuirRegistrosSemProprietarioAsync(string uid)
+    {
+        if (string.IsNullOrWhiteSpace(uid)) return;
+        await _database.ExecuteAsync(
+            "UPDATE LocationRecord SET OwnerUid = ? WHERE OwnerUid IS NULL OR OwnerUid = ''", uid);
     }
 
     public async Task SalvarLocalizacaoAsync(double latitude, double longitude)
     {
+        var uid = await SecureStorage.Default.GetAsync("gps_firebase_uid");
         var registro = new LocationRecord
         {
             Latitude = latitude,
             Longitude = longitude,
             DataHora = DateTime.UtcNow,
-            Sincronizado = false
+            Sincronizado = false,
+            OwnerUid = uid
         };
         await _database.InsertAsync(registro);
     }
@@ -45,10 +64,10 @@ public class LocationDatabase
             .OrderByDescending(x => x.DataHora).ToListAsync();
     }
 
-    public async Task<List<LocationRecord>> ObterPendentesAsync()
+    public async Task<List<LocationRecord>> ObterPendentesAsync(string uid)
     {
         return await _database.Table<LocationRecord>()
-            .Where(x => !x.Sincronizado)
+            .Where(x => !x.Sincronizado && x.OwnerUid == uid)
             .OrderBy(x => x.Id)
             .ToListAsync();
     }
