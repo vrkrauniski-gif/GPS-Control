@@ -217,7 +217,7 @@
       const position = [lat, lon];
       const popup = "<b>" + escapeHtml(device.name) + "</b><br>Latitude: " +
         formatCoordinate(lat) + "<br>Longitude: " + formatCoordinate(lon) +
-        "<br>Última posição: " + escapeHtml(formatDate(device.lastPoint.dataHora));
+        "<br>Última posição: " + escapeHtml(formatDate(device.data.ultimoContato || device.lastPoint.dataHora));
       if (markers.has(device.id)) {
         markers.get(device.id).setLatLng(position).setIcon(markerIcon(isRecent(device))).setPopupContent(popup);
       } else {
