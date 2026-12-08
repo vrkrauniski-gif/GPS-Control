@@ -77,17 +77,20 @@ public sealed class FirebaseSyncService
         var refresh = await SecureStorage.Default.GetAsync("gps_firebase_refresh");
         if (!string.IsNullOrWhiteSpace(refresh))
         {
-            try
+            using var form = new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                using var form = new FormUrlEncodedContent(new Dictionary<string, string>
-                {
-                    ["grant_type"] = "refresh_token",
-                    ["refresh_token"] = refresh
-                });
-                using var response = await Http.PostAsync(
-                    $"https://securetoken.googleapis.com/v1/token?key={ApiKey}", form);
-                response.EnsureSuccessStatusCode();
-                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                ["grant_type"] = "refresh_token",
+                ["refresh_token"] = refresh
+            });
+
+            // Falhas de rede não apagam o token: a próxima tentativa reutiliza a mesma conta.
+            using var response = await Http.PostAsync(
+                $"https://securetoken.googleapis.com/v1/token?key={ApiKey}", form);
+            var responseText = await response.Content.ReadAsStringAsync();
+
+            if (response.IsSuccessStatusCode)
+            {
+                using var json = JsonDocument.Parse(responseText);
                 _idToken = json.RootElement.GetProperty("id_token").GetString();
                 _uid = json.RootElement.GetProperty("user_id").GetString();
                 var novoRefresh = json.RootElement.GetProperty("refresh_token").GetString();
@@ -95,11 +98,19 @@ public sealed class FirebaseSyncService
                     await SecureStorage.Default.SetAsync("gps_firebase_refresh", novoRefresh);
                 return;
             }
-            catch
-            {
-                SecureStorage.Default.Remove("gps_firebase_refresh");
-                SecureStorage.Default.Remove("gps_firebase_uid");
-            }
+
+            bool tokenInvalido =
+                responseText.Contains("INVALID_REFRESH_TOKEN", StringComparison.OrdinalIgnoreCase) ||
+                responseText.Contains("USER_DISABLED", StringComparison.OrdinalIgnoreCase) ||
+                responseText.Contains("USER_NOT_FOUND", StringComparison.OrdinalIgnoreCase);
+
+            if (!tokenInvalido)
+                throw new HttpRequestException(
+                    $"Falha ao renovar autenticação Firebase ({(int)response.StatusCode}): {responseText}",
+                    null, response.StatusCode);
+
+            SecureStorage.Default.Remove("gps_firebase_refresh");
+            SecureStorage.Default.Remove("gps_firebase_uid");
         }
 
         var payload = JsonSerializer.Serialize(new { returnSecureToken = true });
