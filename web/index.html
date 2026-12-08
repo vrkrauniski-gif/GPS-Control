@@ -338,7 +338,7 @@
           currentIds.add(id);
           const existing = devices.get(id) || { id:id, data:{}, lastPoint:null, name:"Dispositivo " + (devices.size + 1) };
           existing.data = documentSnapshot.data();
-          existing.name = existing.data.nome || existing.data.identificacao || ("Dispositivo " + id.slice(0,6));
+          existing.name = existing.data.nome || (existing.data.numeroPedestre ? "Pedestre " + existing.data.numeroPedestre : "") || existing.data.identificacao || ("Dispositivo " + id.slice(0,6));
           devices.set(id, existing);
           if (!pointUnsubscribes.has(id)) {
             const pointsQuery = query(collection(db, "localizacoes", id, "pontos"), orderBy("dataHora", "desc"), limit(1));
