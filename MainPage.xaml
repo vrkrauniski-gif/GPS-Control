@@ -8,76 +8,68 @@
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="18">
 
-            <Label
-                Text="GPS CONTROL"
-                FontSize="28"
-                FontAttributes="Bold"
-                TextColor="White"
-                HorizontalOptions="Center" />
+            <Label Text="GPS CONTROL" FontSize="28" FontAttributes="Bold"
+                   TextColor="White" HorizontalOptions="Center" />
+            <Label Text="Sistema de rastreamento GPS" FontSize="16"
+                   TextColor="#AAB5C5" HorizontalOptions="Center" />
 
-            <Label
-                Text="Sistema de rastreamento GPS"
-                FontSize="16"
-                TextColor="#AAB5C5"
-                HorizontalOptions="Center" />
+            <VerticalStackLayout x:Name="painelLogin" IsVisible="True" Spacing="12">
+                <Frame BackgroundColor="#1E293B" CornerRadius="15" Padding="20">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="ACESSO DO PEDESTRE" TextColor="White"
+                               FontSize="18" FontAttributes="Bold" />
+                        <Label Text="Digite seu número e sua senha." TextColor="#AAB5C5" />
+                        <Entry x:Name="txtNumeroPedestre" Placeholder="Número (001 a 006)"
+                               Keyboard="Numeric" MaxLength="3" TextColor="White"
+                               PlaceholderColor="#94A3B8" BackgroundColor="#334155" />
+                        <Entry x:Name="txtSenha" Placeholder="Senha" IsPassword="True"
+                               TextColor="White" PlaceholderColor="#94A3B8"
+                               BackgroundColor="#334155" />
+                        <Button Text="ENTRAR" Clicked="Entrar_Clicked"
+                                BackgroundColor="#15803D" TextColor="White"
+                                CornerRadius="12" HeightRequest="52" />
+                        <Label x:Name="lblLoginStatus" TextColor="#FCA5A5"
+                               FontSize="13" />
+                    </VerticalStackLayout>
+                </Frame>
+            </VerticalStackLayout>
 
-            <Frame BackgroundColor="#1E293B" CornerRadius="15" Padding="20">
-                <VerticalStackLayout Spacing="12">
-                    <Label Text="STATUS DO GPS" TextColor="#AAB5C5" FontSize="14" />
-                    <Label
-                        x:Name="lblStatus"
-                        Text="Aguardando localização..."
-                        TextColor="White"
-                        FontSize="17" />
-                </VerticalStackLayout>
-            </Frame>
+            <VerticalStackLayout x:Name="painelRastreamento" IsVisible="False" Spacing="18">
+                <Frame BackgroundColor="#1E293B" CornerRadius="15" Padding="20">
+                    <VerticalStackLayout Spacing="8">
+                        <Label x:Name="lblPedestre" Text="Pedestre" TextColor="White"
+                               FontSize="18" FontAttributes="Bold" />
+                        <Label Text="STATUS DO GPS" TextColor="#AAB5C5" FontSize="14" />
+                        <Label x:Name="lblStatus" Text="Aguardando localização..."
+                               TextColor="White" FontSize="17" />
+                    </VerticalStackLayout>
+                </Frame>
 
-            <Button
-                Text="INICIAR RASTREAMENTO (1 MINUTO)"
-                Clicked="IniciarRastreamento_Clicked"
-                BackgroundColor="#15803D"
-                TextColor="White"
-                CornerRadius="12"
-                HeightRequest="55" />
-
-            <Button
-                Text="PARAR RASTREAMENTO"
-                Clicked="PararRastreamento_Clicked"
-                BackgroundColor="#B91C1C"
-                TextColor="White"
-                CornerRadius="12"
-                HeightRequest="55" />
-
-            <Button
-                Text="CONFIGURAR LOCALIZAÇÃO SEMPRE"
-                Clicked="ConfigurarLocalizacaoSempre_Clicked"
-                BackgroundColor="#475569"
-                TextColor="White"
-                CornerRadius="12"
-                HeightRequest="55" />
-
-            <Button
-                Text="CAPTURAR LOCALIZAÇÃO GPS"
-                Clicked="CapturarLocalizacao_Clicked"
-                BackgroundColor="#2563EB"
-                TextColor="White"
-                CornerRadius="12"
-                HeightRequest="55" />
-
-            <Button
-                Text="CONSULTAR HISTÓRICO"
-                Clicked="ConsultarHistorico_Clicked"
-                BackgroundColor="#334155"
-                TextColor="White"
-                CornerRadius="12"
-                HeightRequest="55" />
-
-            <Label
-                Text="O rastreamento em segundo plano mantém uma notificação visível enquanto estiver ativo."
-                TextColor="#AAB5C5"
-                FontSize="12"
-                HorizontalTextAlignment="Center" />
-
+                <Button Text="INICIAR RASTREAMENTO (1 MINUTO)"
+                        Clicked="IniciarRastreamento_Clicked"
+                        BackgroundColor="#15803D" TextColor="White"
+                        CornerRadius="12" HeightRequest="55" />
+                <Button Text="PARAR RASTREAMENTO" Clicked="PararRastreamento_Clicked"
+                        BackgroundColor="#B91C1C" TextColor="White"
+                        CornerRadius="12" HeightRequest="55" />
+                <Button Text="CONFIGURAR LOCALIZAÇÃO SEMPRE"
+                        Clicked="ConfigurarLocalizacaoSempre_Clicked"
+                        BackgroundColor="#475569" TextColor="White"
+                        CornerRadius="12" HeightRequest="55" />
+                <Button Text="CAPTURAR LOCALIZAÇÃO GPS"
+                        Clicked="CapturarLocalizacao_Clicked"
+                        BackgroundColor="#2563EB" TextColor="White"
+                        CornerRadius="12" HeightRequest="55" />
+                <Button Text="CONSULTAR HISTÓRICO" Clicked="ConsultarHistorico_Clicked"
+                        BackgroundColor="#334155" TextColor="White"
+                        CornerRadius="12" HeightRequest="55" />
+                <Button Text="SAIR DA CONTA" Clicked="Sair_Clicked"
+                        BackgroundColor="#475569" TextColor="White"
+                        CornerRadius="12" HeightRequest="48" />
+                <Label Text="O rastreamento em segundo plano mantém uma notificação visível enquanto estiver ativo."
+                       TextColor="#AAB5C5" FontSize="12"
+                       HorizontalTextAlignment="Center" />
+            </VerticalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
