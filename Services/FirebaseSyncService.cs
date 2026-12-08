@@ -124,7 +124,7 @@ public sealed class FirebaseSyncService
                             {
                                 latitude = new { doubleValue = ponto.Latitude },
                                 longitude = new { doubleValue = ponto.Longitude },
-                                dataHora = new { timestampValue = ponto.DataHora.ToUniversalTime().ToString("O") },
+                                dataHora = new { timestampValue = DateTime.SpecifyKind(ponto.DataHora, DateTimeKind.Utc).ToString("O") },
                                 deviceUid = new { stringValue = _uid },
                                 numeroPedestre = new { stringValue = await ObterNumeroPedestreAsync() ?? "" }
                             }
