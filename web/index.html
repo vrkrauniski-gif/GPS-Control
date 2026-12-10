@@ -4,6 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
+  <meta name="description" content="Painel administrativo do GPS-Control para acompanhar dispositivos e trajetos.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
   <title>GPS-Control | Painel</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
@@ -72,6 +79,7 @@
     <div class="brand"><span class="brand-mark">⌖</span><span>GPS-CONTROL <small class="muted">/ PAINEL</small></span></div>
     <div class="top-actions">
       <span id="user-label" class="muted"></span>
+      <button id="install-btn" class="btn hidden" type="button">Instalar painel</button>
       <button id="logout-btn" class="btn secondary hidden" type="button">Sair</button>
     </div>
   </header>
@@ -142,6 +150,8 @@
     const loginMessage = document.getElementById("login-message");
     const loginForm = document.getElementById("login-form");
     const logoutBtn = document.getElementById("logout-btn");
+    const installBtn = document.getElementById("install-btn");
+    let deferredInstallPrompt = null;
     const userLabel = document.getElementById("user-label");
     const deviceList = document.getElementById("device-list");
     const historyList = document.getElementById("history-list");
@@ -414,6 +424,32 @@
       }
     });
     logoutBtn.addEventListener("click", function () { signOut(auth); });
+    window.addEventListener("beforeinstallprompt", function (event) {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installBtn.classList.remove("hidden");
+    });
+    installBtn.addEventListener("click", async function () {
+      if (!deferredInstallPrompt) {
+        alert("No Android: abra o menu do Chrome (⋮) e escolha 'Instalar app' ou 'Adicionar à tela inicial'.");
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.classList.add("hidden");
+    });
+    window.addEventListener("appinstalled", function () {
+      deferredInstallPrompt = null;
+      installBtn.classList.add("hidden");
+    });
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function (error) {
+          console.warn("Não foi possível registrar o modo instalável:", error);
+        });
+      });
+    }
     historyBtn.addEventListener("click", loadHistory);
     document.getElementById("clear-route-btn").addEventListener("click", function () {
       clearHistoryLayers();
