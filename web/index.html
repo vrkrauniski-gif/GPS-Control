@@ -129,7 +129,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, collection, onSnapshot, query, orderBy, limit, getDocs, Timestamp, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -143,6 +143,9 @@
     const ADMIN_UID = "o9zEkCVBZcWcQKorIUsAC93zizr1";
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    // Mantém a sessão do administrador neste navegador, inclusive após fechar o Chrome.
+    // O botão Sair continua encerrando a sessão explicitamente.
+    await setPersistence(auth, browserLocalPersistence);
     const db = getFirestore(app);
 
     const loginView = document.getElementById("login-view");
