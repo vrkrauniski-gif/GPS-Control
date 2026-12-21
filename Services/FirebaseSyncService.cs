@@ -109,7 +109,7 @@ public sealed class FirebaseSyncService
         var pendentes = await _database.ObterPendentesAsync(_uid!);
         foreach (var ponto in pendentes)
         {
-            var nome = $"projects/{ProjectId}/databases/(default)/documents/localizacoes/{_uid}/pontos/{ponto.Id}";
+            var nome = $"projects/{ProjectId}/databases/(default)/documents/localizacoes/{_uid}/pontos/{ponto.FirestoreId}";
             var corpo = new
             {
                 writes = new[]
@@ -127,8 +127,7 @@ public sealed class FirebaseSyncService
                                 deviceUid = new { stringValue = _uid },
                                 numeroPedestre = new { stringValue = await ObterNumeroPedestreAsync() ?? "" }
                             }
-                        },
-                        currentDocument = new { exists = false }
+                        }
                     }
                 }
             };
@@ -139,7 +138,7 @@ public sealed class FirebaseSyncService
             request.Content = new StringContent(JsonSerializer.Serialize(corpo), Encoding.UTF8, "application/json");
 
             using var response = await Http.SendAsync(request);
-            if (response.IsSuccessStatusCode || (int)response.StatusCode == 409)
+            if (response.IsSuccessStatusCode)
             {
                 await _database.MarcarComoSincronizadoAsync(ponto.Id);
                 enviados++;
