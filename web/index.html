@@ -224,7 +224,9 @@
       });
     }
     function isRecent(device) {
-      const date = asDate(device.lastPoint && device.lastPoint.dataHora) || asDate(device.data.ultimoContato);
+      // O status online representa o contato/sincronização do dispositivo,
+      // não a data da última posição GPS recebida.
+      const date = asDate(device.data && device.data.ultimoContato);
       return !!date && (Date.now() - date.getTime()) <= 5 * 60 * 1000;
     }
     function updateMarker(device) {
