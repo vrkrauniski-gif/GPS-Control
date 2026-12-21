@@ -104,7 +104,6 @@ public sealed class FirebaseSyncService
             throw new InvalidOperationException("A chave do Firebase não foi configurada na compilação.");
 
         await AutenticarAsync();
-        await AtualizarCadastroDispositivoAsync();
 
         int enviados = 0;
         var pendentes = await _database.ObterPendentesAsync(_uid!);
@@ -150,6 +149,11 @@ public sealed class FirebaseSyncService
             var detalhe = await response.Content.ReadAsStringAsync();
             throw new HttpRequestException($"Firestore recusou o envio ({(int)response.StatusCode}): {detalhe}");
         }
+
+        // Só registra contato recente depois que todos os pontos pendentes foram enviados.
+        // Se algum envio falhar, a exceção interrompe o método e o contato não é atualizado.
+        await AtualizarCadastroDispositivoAsync();
+
         return enviados;
     }
 
