@@ -419,17 +419,23 @@
           historyMarkers.push(marker);
         });
 
-        // Mostra todos os pontos encontrados na janela consultada.
-        historyList.innerHTML = points.slice().reverse().map(function (point) {
-          const parada = paradas.find(function (item) { return item.ponto === point; });
+        // Exibe cada parada com horário inicial, final e duração estimada.
+        const resumoParadas = paradas.map(function (parada, indice) {
+          return '<span class="history-item">🟠 <b>PARADA ' + (indice + 1) + '</b><br>' +
+            'Início: ' + escapeHtml(formatDate(parada.inicio)) + '<br>' +
+            'Fim: ' + escapeHtml(formatDate(parada.fim)) + '<br>' +
+            'Duração estimada: <b>' + escapeHtml(formatarDuracao(parada.segundos)) + '</b> · ' +
+            parada.quantidade + ' posições</span>';
+        }).join("");
+        const listaPontos = points.slice().reverse().map(function (point) {
           return '<span class="history-item">' +
-            (parada ? '🟠 PARADA ESTIMADA (' + escapeHtml(formatarDuracao(parada.segundos)) + ') · ' : '') +
             escapeHtml(formatDate(point.dataHora)) + ' · ' +
             formatCoordinate(point.latitude) + ', ' + formatCoordinate(point.longitude) + '</span>';
         }).join("");
-        historyList.innerHTML = '<span class="history-item">🟠 ' + paradas.length +
-          ' parada(s) estimada(s) — raio de 30 m, mínimo de 30 s. A duração depende dos intervalos de gravação.</span>' +
-          historyList.innerHTML;
+        historyList.innerHTML =
+          '<span class="history-item">🟠 ' + paradas.length +
+          ' parada(s) estimada(s) — raio de 30 m. A duração é calculada entre o primeiro e o último registro dentro da área; não representa medição contínua.</span>' +
+          resumoParadas + listaPontos;
         const debugPoint = points[points.length - 1];
         const rawDate = debugPoint.dataHora;
         const parsedDate = asDate(rawDate);
