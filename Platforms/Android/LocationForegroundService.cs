@@ -18,6 +18,7 @@ public class LocationForegroundService : Service
     private Task? trackingTask;
     private Location? ultimaAmostra;
     private DateTimeOffset? ultimoPontoSalvoUtc;
+    private DateTimeOffset? ultimoMovimentoDetectadoUtc;
     private bool estavaEmMovimento;
 
     public override void OnCreate()
@@ -99,7 +100,13 @@ public class LocationForegroundService : Service
                 if (local != null)
                 {
                     var agora = DateTimeOffset.UtcNow;
-                    var movimentoDetectado = DetectarMovimento(local);
+                    if (DetectarMovimento(local))
+                        ultimoMovimentoDetectadoUtc = agora;
+
+                    // Mantém o estado "em movimento" por 90 s após a última amostra móvel,
+                    // evitando alternância causada por pequenas oscilações do GPS.
+                    var movimentoDetectado = ultimoMovimentoDetectadoUtc.HasValue
+                        && agora - ultimoMovimentoDetectadoUtc.Value <= TimeSpan.FromSeconds(90);
                     var iniciouMovimento = movimentoDetectado && !estavaEmMovimento;
                     estavaEmMovimento = movimentoDetectado;
 
