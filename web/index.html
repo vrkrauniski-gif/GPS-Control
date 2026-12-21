@@ -54,7 +54,7 @@
     .dot.offline { background:#f97316; }
     .map-area { display:grid; grid-template-rows:minmax(280px,1fr) auto; min-width:0; }
     #map { width:100%; height:100%; min-height:400px; background:#dbe5ef; }
-    .bottom-panel { max-height:235px; overflow:auto; padding:14px 18px; background:#101b2d; border-top:1px solid var(--line); }
+    .bottom-panel { max-height:42vh; overflow:auto; padding:14px 18px; background:#101b2d; border-top:1px solid var(--line); }
     .history-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
     .history-head h2 { margin:0; font-size:15px; }
     .history-tools { display:flex; flex-wrap:wrap; gap:8px; }
@@ -69,7 +69,7 @@
       aside { order:2; border-right:0; border-top:1px solid var(--line); overflow:visible; }
       .map-area { order:1; display:flex; flex-direction:column; }
       #map { height:52vh; min-height:340px; }
-      .bottom-panel { max-height:none; }
+      .bottom-panel { max-height:none; }\n      .history-list { max-height:45vh; grid-template-columns:1fr; }
       .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
   </style>
@@ -115,12 +115,12 @@
         <div class="history-head">
           <h2 id="history-title">Histórico de posições</h2>
           <div class="history-tools">
-            <input id="history-date" type="date" aria-label="Filtrar histórico por data">
+            <input id="history-date" type="date" aria-label="Filtrar histórico por data" title="Sem data: últimas 24 horas. Com data: dia inteiro.">
             <button id="history-btn" class="btn" type="button" disabled>Carregar histórico</button>
             <button id="clear-route-btn" class="btn secondary" type="button">Limpar rota</button>
           </div>
         </div>
-        <div id="history-list" class="history-list"><span>Selecione um dispositivo para consultar o trajeto.</span></div>
+        <div id="history-list" class="history-list"><span>Selecione um dispositivo para consultar as últimas 24 horas.</span></div>
         <div id="history-debug" class="notice" aria-live="polite"></div>
       </div>
     </section>
@@ -301,18 +301,23 @@
       try {
         const pointsRef = collection(db, "localizacoes", selectedDeviceId, "pontos");
         const day = historyDate.value;
-        let constraints = [orderBy("dataHora", "desc"), limit(300)];
+        let start;
+        let end;
         if (day) {
-          // O filtro de data deve seguir o calendário de Brasília (UTC-3), independentemente do fuso do navegador.
-          const start = new Date(day + "T00:00:00-03:00");
-          const end = new Date(day + "T23:59:59.999-03:00");
-          constraints = [
-            where("dataHora", ">=", Timestamp.fromDate(start)),
-            where("dataHora", "<=", Timestamp.fromDate(end)),
-            orderBy("dataHora", "asc"),
-            limit(1000)
-          ];
+          // Data escolhida: dia completo no horário de Brasília (UTC-3).
+          start = new Date(day + "T00:00:00-03:00");
+          end = new Date(day + "T23:59:59.999-03:00");
+        } else {
+          // Sem data: janela móvel das últimas 24 horas.
+          end = new Date();
+          start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
         }
+        const constraints = [
+          where("dataHora", ">=", Timestamp.fromDate(start)),
+          where("dataHora", "<=", Timestamp.fromDate(end)),
+          orderBy("dataHora", "asc"),
+          limit(5000)
+        ];
         const snapshot = await getDocs(query(pointsRef, ...constraints));
         const points = snapshot.docs.map(function (doc) { return doc.data(); }).filter(function (point) {
           return Number.isFinite(Number(point.latitude)) && Number.isFinite(Number(point.longitude));
@@ -335,7 +340,8 @@
         if (coords.length > 1) {
           historyMarkers.push(L.circleMarker(coords[coords.length-1], { radius:7, color:"#fff", weight:2, fillColor:"#dc2626", fillOpacity:1 }).addTo(map).bindPopup("Ponto mais recente: " + escapeHtml(formatDate(points[points.length-1].dataHora))));
         }
-        historyList.innerHTML = points.slice(-12).reverse().map(function (point) {
+        // Mostra todos os pontos encontrados na janela consultada, sem limitar a 12 itens.
+        historyList.innerHTML = points.slice().reverse().map(function (point) {
           return '<span class="history-item">' + escapeHtml(formatDate(point.dataHora)) + ' · ' +
             formatCoordinate(point.latitude) + ', ' + formatCoordinate(point.longitude) + '</span>';
         }).join("");
@@ -347,7 +353,7 @@
           "; Firestore Timestamp=" + (rawDate && typeof rawDate.toDate === "function" ? "sim" : "não") +
           "; UTC recebido=" + (parsedDate ? parsedDate.toISOString() : "inválido") +
           "; horário exibido=" + formatDate(rawDate);
-        document.getElementById("history-title").textContent = "Histórico — " + devices.get(selectedDeviceId).name + " (" + points.length + " posições)";
+        document.getElementById("history-title").textContent = "Histórico — " + devices.get(selectedDeviceId).name + " (" + points.length + " posições; " + (day ? "dia selecionado" : "últimas 24 horas") + ")";
       } catch (error) {
         historyList.textContent = "Erro ao consultar histórico: " + error.message;
       } finally {
