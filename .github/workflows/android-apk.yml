@@ -1,0 +1,41 @@
+name: Build GPS-Control Android APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '**.cs'
+      - '**.csproj'
+      - '**.xaml'
+      - '**.xml'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Android workload
+        run: dotnet workload install maui-android
+
+      - name: Restore
+        run: dotnet restore GPSControl.csproj
+
+      - name: Build APK
+        run: dotnet publish GPSControl.csproj -f net10.0-android -c Release -p:AndroidPackageFormat=apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GPS-Control-Android-APK
+          path: bin/Release/net10.0-android/publish/*.apk
+          if-no-files-found: error
+          retention-days: 14
