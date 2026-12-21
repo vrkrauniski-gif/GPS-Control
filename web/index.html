@@ -293,6 +293,50 @@
       historyMarkers.forEach(function (marker) { if (map) map.removeLayer(marker); });
       historyMarkers = [];
     }
+    function distanciaMetros(a, b) {
+      const rad = Math.PI / 180;
+      const lat1 = Number(a.latitude) * rad;
+      const lat2 = Number(b.latitude) * rad;
+      const dLat = (Number(b.latitude) - Number(a.latitude)) * rad;
+      const dLon = (Number(b.longitude) - Number(a.longitude)) * rad;
+      const h = Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+      return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    }
+    function detectarParadas(points) {
+      const paradas = [];
+      let grupo = [];
+      let referencia = null;
+      function finalizarGrupo() {
+        if (grupo.length >= 2) {
+          const inicio = asDate(grupo[0].dataHora);
+          const fim = asDate(grupo[grupo.length - 1].dataHora);
+          const segundos = inicio && fim ? Math.round((fim - inicio) / 1000) : 0;
+          if (segundos >= 30) {
+            paradas.push({ ponto: grupo[0], inicio: grupo[0].dataHora,
+              fim: grupo[grupo.length - 1].dataHora, segundos: segundos,
+              quantidade: grupo.length });
+          }
+        }
+      }
+      points.forEach(function (point) {
+        if (!referencia || distanciaMetros(referencia, point) > 30) {
+          finalizarGrupo();
+          grupo = [point];
+          referencia = point;
+        } else {
+          grupo.push(point);
+        }
+      });
+      finalizarGrupo();
+      return paradas;
+    }
+    function formatarDuracao(segundos) {
+      const minutos = Math.floor(segundos / 60);
+      const resto = segundos % 60;
+      return minutos > 0 ? minutos + " min " + resto + " s" : resto + " s";
+    }
+
     async function loadHistory() {
       if (!selectedDeviceId) return;
       const buttonText = historyBtn.textContent;
@@ -342,11 +386,34 @@
         if (coords.length > 1) {
           historyMarkers.push(L.circleMarker(coords[coords.length-1], { radius:7, color:"#fff", weight:2, fillColor:"#dc2626", fillOpacity:1 }).addTo(map).bindPopup("Ponto mais recente: " + escapeHtml(formatDate(points[points.length-1].dataHora))));
         }
-        // Mostra todos os pontos encontrados na janela consultada, sem limitar a 12 itens.
+
+        // Identifica permanência no mesmo raio de 30 m por pelo menos 30 s.
+        // A duração é estimada com base nos horários das posições gravadas.
+        const paradas = detectarParadas(points);
+        paradas.forEach(function (parada, indice) {
+          const p = parada.ponto;
+          const marker = L.circleMarker([Number(p.latitude), Number(p.longitude)], {
+            radius:10, color:"#fff", weight:2, fillColor:"#f59e0b", fillOpacity:1
+          }).addTo(map);
+          marker.bindPopup("<b>Parada " + (indice + 1) + "</b><br>Início: " +
+            escapeHtml(formatDate(parada.inicio)) + "<br>Fim: " +
+            escapeHtml(formatDate(parada.fim)) + "<br>Tempo entre registros no local: " +
+            escapeHtml(formatarDuracao(parada.segundos)) + "<br>Posições no local: " +
+            parada.quantidade);
+          historyMarkers.push(marker);
+        });
+
+        // Mostra todos os pontos encontrados na janela consultada.
         historyList.innerHTML = points.slice().reverse().map(function (point) {
-          return '<span class="history-item">' + escapeHtml(formatDate(point.dataHora)) + ' · ' +
+          const parada = paradas.find(function (item) { return item.ponto === point; });
+          return '<span class="history-item">' +
+            (parada ? '🟠 PARADA ESTIMADA (' + escapeHtml(formatarDuracao(parada.segundos)) + ') · ' : '') +
+            escapeHtml(formatDate(point.dataHora)) + ' · ' +
             formatCoordinate(point.latitude) + ', ' + formatCoordinate(point.longitude) + '</span>';
         }).join("");
+        historyList.innerHTML = '<span class="history-item">🟠 ' + paradas.length +
+          ' parada(s) estimada(s) — raio de 30 m, mínimo de 30 s. A duração depende dos intervalos de gravação.</span>' +
+          historyList.innerHTML;
         const debugPoint = points[points.length - 1];
         const rawDate = debugPoint.dataHora;
         const parsedDate = asDate(rawDate);
