@@ -12,6 +12,7 @@ public class LocationRecord
     public DateTime DataHora { get; set; }
     public bool Sincronizado { get; set; }
     public string? OwnerUid { get; set; }
+    public string? FirestoreId { get; set; }
 }
 
 public class LocationDatabase
@@ -35,6 +36,26 @@ public class LocationDatabase
         {
             // A coluna já existe: banco atualizado.
         }
+
+        try
+        {
+            await _database.ExecuteAsync("ALTER TABLE LocationRecord ADD COLUMN FirestoreId TEXT");
+        }
+        catch (SQLiteException ex) when (ex.Message.Contains("duplicate column", StringComparison.OrdinalIgnoreCase))
+        {
+            // A coluna já existe: banco atualizado.
+        }
+
+        // Gera identificadores únicos para registros criados por versões anteriores.
+        var registrosAntigos = await _database.Table<LocationRecord>().ToListAsync();
+        foreach (var registroAntigo in registrosAntigos)
+        {
+            if (string.IsNullOrWhiteSpace(registroAntigo.FirestoreId))
+            {
+                registroAntigo.FirestoreId = Guid.NewGuid().ToString("N");
+                await _database.UpdateAsync(registroAntigo);
+            }
+        }
     }
 
     public async Task AtribuirRegistrosSemProprietarioAsync(string uid)
@@ -53,7 +74,8 @@ public class LocationDatabase
             Longitude = longitude,
             DataHora = DateTime.UtcNow,
             Sincronizado = false,
-            OwnerUid = uid
+            OwnerUid = uid,
+            FirestoreId = Guid.NewGuid().ToString("N")
         };
         await _database.InsertAsync(registro);
     }
