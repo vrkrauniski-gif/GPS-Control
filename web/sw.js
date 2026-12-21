@@ -1,4 +1,4 @@
-const CACHE_NAME = "gps-control-painel-v1";
+const CACHE_NAME = "gps-control-painel-v2";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
