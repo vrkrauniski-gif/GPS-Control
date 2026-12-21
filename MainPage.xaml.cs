@@ -120,7 +120,7 @@ public partial class MainPage : ContentPage
             else
                 context.StartService(intent);
 
-            lblStatus.Text = "Rastreamento iniciado. Nova posição a cada 1 minuto.";
+            lblStatus.Text = "Rastreamento iniciado: 30 segundos em movimento e 5 minutos parado.";
             await DisplayAlert("GPS-Control",
                 "Rastreamento iniciado. Ele continuará em segundo plano com uma notificação ativa.", "OK");
         }
