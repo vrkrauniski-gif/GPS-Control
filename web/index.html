@@ -303,31 +303,47 @@
         Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
       return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
     }
+    function centroMedio(grupo) {
+      const soma = grupo.reduce(function (acc, p) {
+        acc.latitude += Number(p.latitude);
+        acc.longitude += Number(p.longitude);
+        return acc;
+      }, { latitude:0, longitude:0 });
+      return { latitude:soma.latitude / grupo.length, longitude:soma.longitude / grupo.length };
+    }
     function detectarParadas(points) {
       const paradas = [];
       let grupo = [];
-      let referencia = null;
+
       function finalizarGrupo() {
         if (grupo.length >= 2) {
           const inicio = asDate(grupo[0].dataHora);
           const fim = asDate(grupo[grupo.length - 1].dataHora);
           const segundos = inicio && fim ? Math.round((fim - inicio) / 1000) : 0;
           if (segundos >= 30) {
-            paradas.push({ ponto: grupo[0], inicio: grupo[0].dataHora,
-              fim: grupo[grupo.length - 1].dataHora, segundos: segundos,
-              quantidade: grupo.length });
+            const centro = centroMedio(grupo);
+            paradas.push({ ponto:centro, inicio:grupo[0].dataHora,
+              fim:grupo[grupo.length - 1].dataHora, segundos:segundos,
+              quantidade:grupo.length });
           }
         }
       }
+
       points.forEach(function (point) {
-        if (!referencia || distanciaMetros(referencia, point) > 30) {
+        const candidato = grupo.concat([point]);
+        const centro = centroMedio(candidato);
+        const todosDentroDoRaio = candidato.every(function (p) {
+          return distanciaMetros(centro, p) <= 30;
+        });
+
+        if (grupo.length && !todosDentroDoRaio) {
           finalizarGrupo();
           grupo = [point];
-          referencia = point;
         } else {
-          grupo.push(point);
+          grupo = candidato;
         }
       });
+
       finalizarGrupo();
       return paradas;
     }
