@@ -16,6 +16,9 @@ public class LocationForegroundService : Service
     private const int NotificationId = 4101;
     private CancellationTokenSource? cancellation;
     private Task? trackingTask;
+    private Location? ultimaAmostra;
+    private DateTimeOffset? ultimoPontoSalvoUtc;
+    private bool estavaEmMovimento;
 
     public override void OnCreate()
     {
@@ -70,7 +73,7 @@ public class LocationForegroundService : Service
 
         return builder
             .SetContentTitle("GPS-Control ativo")
-            .SetContentText("Registrando localização a cada 1 minuto")
+            .SetContentText("30 s em movimento · 5 min parado")
             .SetSmallIcon(global::Android.Resource.Drawable.IcMenuMyLocation)
             .SetOngoing(true)
             .SetCategory(Notification.CategoryService)
@@ -95,22 +98,39 @@ public class LocationForegroundService : Service
 
                 if (local != null)
                 {
-                    await banco.SalvarLocalizacaoAsync(
-                        local.Latitude,
-                        local.Longitude);
+                    var agora = DateTimeOffset.UtcNow;
+                    var movimentoDetectado = DetectarMovimento(local);
+                    var iniciouMovimento = movimentoDetectado && !estavaEmMovimento;
+                    estavaEmMovimento = movimentoDetectado;
 
-                    // O registro local é preservado mesmo se a internet/Firebase falhar.
-                    try
-                    {
-                        var sincronizacao = new GPSControl.Services.FirebaseSyncService(banco);
-                        await sincronizacao.SincronizarPendentesAsync();
-                    }
-                    catch (Exception)
-                    {
-                        // Os pontos ficam pendentes no SQLite e serão reenviados no próximo ciclo.
-                    }
+                    var intervaloMinimo = estavaEmMovimento
+                        ? TimeSpan.FromSeconds(30)
+                        : TimeSpan.FromMinutes(5);
 
-                    await banco.LimparHistoricoAntigoAsync();
+                    var deveSalvar = ultimoPontoSalvoUtc == null
+                        || iniciouMovimento
+                        || agora - ultimoPontoSalvoUtc.Value >= intervaloMinimo;
+
+                    if (deveSalvar)
+                    {
+                        await banco.SalvarLocalizacaoAsync(
+                            local.Latitude,
+                            local.Longitude);
+                        ultimoPontoSalvoUtc = agora;
+
+                        // O registro local é preservado mesmo se a internet/Firebase falhar.
+                        try
+                        {
+                            var sincronizacao = new GPSControl.Services.FirebaseSyncService(banco);
+                            await sincronizacao.SincronizarPendentesAsync();
+                        }
+                        catch (Exception)
+                        {
+                            // Os pontos ficam pendentes no SQLite e serão reenviados no próximo ciclo.
+                        }
+
+                        await banco.LimparHistoricoAntigoAsync();
+                    }
                 }
             }
             catch (global::System.OperationCanceledException)
@@ -124,13 +144,47 @@ public class LocationForegroundService : Service
 
             try
             {
-                await Task.Delay(TimeSpan.FromMinutes(1), token);
+                // A amostragem ocorre a cada 30 s para detectar o início/fim do movimento.
+                // O envio/gravação é adaptativo: 30 s em movimento e 5 min parado.
+                await Task.Delay(TimeSpan.FromSeconds(30), token);
             }
             catch (global::System.OperationCanceledException)
             {
                 break;
             }
         }
+    }
+
+    private bool DetectarMovimento(Location atual)
+    {
+        var anterior = ultimaAmostra;
+        ultimaAmostra = atual;
+
+        if (anterior == null)
+            return false;
+
+        // Velocidade do provedor GPS (m/s), quando disponível.
+        if (atual.Speed.HasValue && atual.Speed.Value >= 1.2)
+            return true;
+
+        // Complementa a velocidade usando deslocamento entre amostras.
+        // Exige precisão razoável para reduzir falsos movimentos causados pelo GPS parado.
+        if (anterior.Accuracy.HasValue && atual.Accuracy.HasValue
+            && anterior.Accuracy.Value <= 50
+            && atual.Accuracy.Value <= 50)
+        {
+            var segundos = Math.Max(1, (atual.Timestamp - anterior.Timestamp).TotalSeconds);
+            var distancia = Location.CalculateDistance(
+                anterior,
+                atual,
+                DistanceUnits.Kilometers) * 1000;
+
+            var velocidadeCalculada = distancia / segundos;
+            if (distancia >= 20 || velocidadeCalculada >= 1.2)
+                return true;
+        }
+
+        return false;
     }
 
     private void PararServico()
