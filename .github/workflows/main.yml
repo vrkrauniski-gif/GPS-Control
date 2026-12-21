@@ -31,24 +31,6 @@ jobs:
       - name: Restaurar dependencias
         run: dotnet restore GPSControl.csproj
 
-      - name: Inserir chave Firebase na compilacao
-        env:
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-        run: |
-          python - <<'PY'
-          import os
-          from pathlib import Path
-          key = os.environ.get("FIREBASE_API_KEY", "").strip()
-          if not key:
-              raise SystemExit("O segredo FIREBASE_API_KEY nao foi configurado no repositorio.")
-          arquivo = Path("Services/FirebaseSyncService.cs")
-          codigo = arquivo.read_text(encoding="utf-8")
-          marcador = "__FIREBASE_API_KEY__"
-          if marcador not in codigo:
-              raise SystemExit("Marcador da chave Firebase nao encontrado.")
-          arquivo.write_text(codigo.replace(marcador, key), encoding="utf-8")
-          PY
-
       - name: Compilar APK
         run: dotnet publish GPSControl.csproj -f net10.0-android -c Release -p:AndroidPackageFormat=apk
 
@@ -56,5 +38,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: GPS-Control-APK
-          path: '**/bin/Release/net10.0-android/*.apk'
+          path: 'bin/Release/net10.0-android/publish/*.apk'
           if-no-files-found: error
