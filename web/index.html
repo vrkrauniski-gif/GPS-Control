@@ -107,7 +107,7 @@
       </div>
       <div class="section-title"><h2>Dispositivos</h2><span id="device-count" class="muted">0</span></div>
       <div id="device-list" class="device-list"><div class="empty">Aguardando dados do Firebase...</div></div>
-      <p class="notice">Um dispositivo é considerado recente quando informou localização nos últimos 5 minutos. O rastreador continua gravando no celular quando está sem internet e sincroniza quando a conexão retorna.</p>
+      <p class="notice">Um dispositivo é considerado recente quando sincronizou contato com o servidor nos últimos 5 minutos. As posições GPS são exibidas separadamente; quando está sem internet, o rastreador mantém os registros no celular e tenta sincronizá-los quando a conexão retorna.</p>
     </aside>
     <section class="map-area">
       <div id="map" aria-label="Mapa de localizações dos dispositivos"></div>
@@ -237,7 +237,7 @@
       const position = [lat, lon];
       const popup = "<b>" + escapeHtml(device.name) + "</b><br>Latitude: " +
         formatCoordinate(lat) + "<br>Longitude: " + formatCoordinate(lon) +
-        "<br>Última posição: " + escapeHtml(formatDate(device.data.ultimoContato || device.lastPoint.dataHora));
+        "<br>Última posição GPS: " + escapeHtml(formatDate(device.lastPoint.dataHora));
       if (markers.has(device.id)) {
         markers.get(device.id).setLatLng(position).setIcon(markerIcon(isRecent(device))).setPopupContent(popup);
       } else {
