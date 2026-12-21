@@ -139,7 +139,7 @@ public class LocationForegroundService : Service
                 }
                 catch (Exception ex)
                 {
-                    Android.Util.Log.Warn("GPS-Control", $"Falha ao sincronizar posições: {ex.Message}");
+                    global::Android.Util.Log.Warn("GPS-Control", $"Falha ao sincronizar posições: {ex.Message}");
                     // As posições continuam pendentes no SQLite para nova tentativa.
                 }
             }
