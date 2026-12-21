@@ -8,7 +8,7 @@ namespace GPSControl.Services;
 
 public sealed class FirebaseSyncService
 {
-    private const string ApiKey = "__FIREBASE_API_KEY__";
+    private const string ApiKey = "AIzaSyAx4jM6Gl4U8vqoduaeqahf0TpGxBCZ0tM";
     private const string ProjectId = "gps-control-188b6";
     private static readonly HttpClient Http = new();
     private readonly LocationDatabase _database;
