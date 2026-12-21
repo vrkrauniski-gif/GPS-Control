@@ -126,18 +126,21 @@ public class LocationForegroundService : Service
                         ultimoPontoSalvoUtc = agora;
 
                         // O registro local é preservado mesmo se a internet/Firebase falhar.
-                        try
-                        {
-                            var sincronizacao = new GPSControl.Services.FirebaseSyncService(banco);
-                            await sincronizacao.SincronizarPendentesAsync();
-                        }
-                        catch (Exception)
-                        {
-                            // Os pontos ficam pendentes no SQLite e serão reenviados no próximo ciclo.
-                        }
-
                         await banco.LimparHistoricoAntigoAsync();
                     }
+                }
+
+                // Tenta reenviar pendências em todo ciclo (a cada 30 s),
+                // mesmo quando não houve uma nova posição GPS para salvar.
+                try
+                {
+                    var sincronizacao = new GPSControl.Services.FirebaseSyncService(banco);
+                    await sincronizacao.SincronizarPendentesAsync();
+                }
+                catch (Exception ex)
+                {
+                    Android.Util.Log.Warn("GPS-Control", $"Falha ao sincronizar posições: {ex.Message}");
+                    // As posições continuam pendentes no SQLite para nova tentativa.
                 }
             }
             catch (global::System.OperationCanceledException)
